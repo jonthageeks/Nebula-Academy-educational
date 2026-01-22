@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nebula Academy · Educational</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg1: #10172a;
+      --bg2: #0f2a4a;
+      --fg: #e5e7eb;
+      --accent: #60a5fa;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--fg);
+      background: linear-gradient(120deg, var(--bg1), var(--bg2));
+      font-family: "Poppins", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Fullscreen WebGL background */
+    #bg {
+      position: fixed; inset: 0; z-index: -1;
+      width: 100%; height: 100%;
+      display: block;
+    }
+
+    /* 3D Nav */
+    header.nav3d {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: blur(8px);
+      background: color-mix(in oklab, var(--bg1) 40%, transparent);
+      border-bottom: 1px solid color-mix(in oklab, var(--fg) 20%, transparent);
+    }
+    .nav-wrap {
+      perspective: 1000px;
+      max-width: 1200px; margin: 0 auto; padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand {
+      font-weight: 700; letter-spacing: 0.5px;
+      transform: translateZ(20px);
+      text-shadow: 0 6px 20px color-mix(in oklab, var(--accent) 35%, transparent);
+    }
+    nav ul {
+      list-style: none; display: flex; gap: 18px; padding: 0; margin: 0;
+      transform-style: preserve-3d;
+    }
+    nav a {
+      position: relative;
+      display: inline-block; padding: 8px 14px; border-radius: 14px;
+      color: var(--fg); text-decoration: none; font-weight: 600;
+      background: color-mix(in oklab, var(--bg2) 35%, transparent);
+      border: 1px solid color-mix(in oklab, var(--fg) 15%, transparent);
+      transform: translateZ(0px) rotateY(0deg) rotateX(0deg);
+      transition: transform .25s ease, background .25s ease, border-color .25s ease;
+      box-shadow: 0 6px 18px color-mix(in oklab, var(--bg2) 25%, transparent);
+    }
+    nav a:hover {
+      transform: translateZ(24px) rotateY(-6deg) rotateX(3deg);
+      background: color-mix(in oklab, var(--accent) 25%, transparent);
+      border-color: color-mix(in oklab, var(--accent) 40%, var(--fg));
+    }
+
+    /* Panels / Sections */
+    .panel {
+      min-height: 100svh;
+      display: grid; place-items: center;
+      padding: 80px 20px;
+      position: relative;
+    }
+    .content { max-width: 1100px; width: 100%; }
+    h1.display {
+      font-size: clamp(2.2rem, 6vw, 4rem);
+      line-height: 1.05;
+      margin: 0 0 12px;
+      letter-spacing: .5px;
+      text-shadow: 0 10px 30px color-mix(in oklab, var(--accent) 35%, transparent);
+    }
+    p.lead { font-size: clamp(1rem, 2.4vw, 1.25rem); opacity: .9; }
+    .cta { margin-top: 18px; display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      appearance: none; border: 1px solid color-mix(in oklab, var(--fg) 20%, transparent);
+      background: color-mix(in oklab, var(--accent) 25%, transparent);
+      color: var(--fg); padding: 10px 16px; border-radius: 14px; cursor: pointer; font-weight: 700;
+      transition: transform .2s ease, filter .2s ease;
+    }
+    .btn:hover { transform: translateY(-2px); filter: brightness(1.05); }
+
+    .section-title { font-size: clamp(1.6rem, 4vw, 2.4rem); margin: 0 0 6px; }
+    .grid {
+      display: grid; gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      margin-top: 18px;
+    }
+    .card {
+      background: color-mix(in oklab, var(--bg2) 25%, transparent);
+      border: 1px solid color-mix(in oklab, var(--fg) 12%, transparent);
+      border-radius: 18px; padding: 14px;
+      transition: transform .25s ease, background .25s ease;
+      transform-style: preserve-3d;
+    }
+    .card:hover { transform: translateZ(16px) rotateX(2deg) rotateY(-2deg); }
+    .card img { width: 100%; height: 180px; object-fit: cover; border-radius: 12px; }
+    .price { font-weight: 700; margin: 8px 0; }
+
+    /* Audio Visualizer */
+    .audio-viz { display: grid; gap: 12px; }
+    #viz { width: 100%; background: color-mix(in oklab, var(--bg1) 40%, transparent); border-radius: 12px; }
+
+    /* Parallax elements */
+    [data-depth] { will-change: transform; }
+
+    /* Cart Drawer */
+    .cart-drawer {
+      position: fixed; right: 0; top: 0; height: 100svh; width: min(420px, 92vw);
+      background: color-mix(in oklab, var(--bg1) 75%, black);
+      border-left: 1px solid color-mix(in oklab, var(--fg) 20%, transparent);
+      transform: translateX(105%);
+      transition: transform .3s ease;
+      z-index: 80; display: grid; grid-template-rows: auto 1fr auto;
+    }
+    .cart-drawer.open { transform: translateX(0); }
+    .cart-header, .cart-footer { padding: 16px; display:flex; align-items:center; justify-content: space-between; }
+    .cart-items { padding: 16px; overflow: auto; display: grid; gap: 10px; }
+    .cart-item { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
+    .qty { display:flex; gap:8px; align-items:center; }
+    .qty button { padding: 4px 8px; }
+
+    footer {
+      padding: 40px 16px; text-align: center; opacity: .8;
+      border-top: 1px solid color-mix(in oklab, var(--fg) 12%, transparent);
+    }
+
+    /* Hero */
+    .hero { text-align: center; }
+  </style>
+</head>
+<body>
+  <canvas id="bg"></canvas>
+
+  <header class="nav3d">
+    <div class="nav-wrap" id="navWrap">
+      <div class="brand">Nebula Academy</div>
+      <nav aria-label="Primary">
+        <ul id="navList">
+          <li><a href="#about" data-nav3d="1">About</a></li><li><a href="#courses" data-nav3d="1">Courses</a></li><li><a href="#instructors" data-nav3d="1">Instructors</a></li><li><a href="#contact" data-nav3d="1">Contact</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="home" class="panel hero">
+      <div class="content">
+        <h1 class="display" data-depth="0.12">Nebula Academy</h1>
+        <p class="lead" data-depth="0.18">A educational with real 3D motion, parallax, and a warm, modern vibe.</p>
+        <div class="cta">
+          <a href="#about" class="btn">Explore</a>
+          <a href="#contact" class="btn">Contact</a>
+        </div>
+      </div>
+    </section>
+
+
+        <section id="about" class="panel">
+          <div class="content">
+            <h2 class="section-title" data-depth="0.2">About</h2>
+            <p>Highlight programs and pathways with interactive depth.</p>
+          </div>
+        </section>
+
+
+        <section id="courses" class="panel">
+          <div class="content">
+            <h2 class="section-title" data-depth="0.2">Courses</h2>
+            <div class="grid"><div class="card"><h3>Course 1</h3><p>Short overview and outcomes.</p><button class="btn">Enroll</button></div><div class="card"><h3>Course 2</h3><p>Short overview and outcomes.</p><button class="btn">Enroll</button></div><div class="card"><h3>Course 3</h3><p>Short overview and outcomes.</p><button class="btn">Enroll</button></div><div class="card"><h3>Course 4</h3><p>Short overview and outcomes.</p><button class="btn">Enroll</button></div><div class="card"><h3>Course 5</h3><p>Short overview and outcomes.</p><button class="btn">Enroll</button></div><div class="card"><h3>Course 6</h3><p>Short overview and outcomes.</p><button class="btn">Enroll</button></div></div>
+          </div>
+        </section>
+
+
+        <section id="instructors" class="panel">
+          <div class="content">
+            <h2 class="section-title" data-depth="0.2">Instructors</h2>
+            <p>Introduce your faculty with imagery and bios.</p>
+          </div>
+        </section>
+
+
+        <section id="contact" class="panel">
+          <div class="content">
+            <h2 class="section-title" data-depth="0.2">Contact</h2>
+            <p>Admissions: <a class="btn" href="mailto:admissions@nebula.ac">admissions@nebula.ac</a></p>
+          </div>
+        </section>
+
+  </main>
+
+
+
+  <footer>
+    <small>&copy; <span id="year"></span> Nebula Academy. Built with ❤️ and Three.js.</small>
+  </footer>
+
+  <!-- Three.js + GSAP via CDN -->
+  <script src="https://unpkg.com/three@0.161.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://unpkg.com/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+
+  <script>
+  // Utility: clamp
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+
+  // 3D NAV: tilt on mouse and float items on scroll
+  (function() {
+    const wrap = document.getElementById('navWrap');
+    const list = document.getElementById('navList');
+    let rect;
+    function updateRect() { rect = wrap.getBoundingClientRect(); }
+    window.addEventListener('resize', updateRect);
+    updateRect();
+    wrap.addEventListener('mousemove', (e) => {
+      const x = (e.clientX - rect.left) / rect.width - .5;
+      const y = (e.clientY - rect.top) / rect.height - .5;
+      list.style.transform = `rotateY(${x * -10}deg) rotateX(${y * 8}deg)`;
+    });
+    wrap.addEventListener('mouseleave', () => { list.style.transform = 'rotateY(0) rotateX(0)'; });
+
+    // Float nav items along Z based on scroll
+    const items = [...document.querySelectorAll('[data-nav3d]')];
+    window.addEventListener('scroll', () => {
+      const t = window.scrollY / window.innerHeight;
+      items.forEach((a,i) => {
+        const z = Math.sin(t + i) * 24;
+        a.style.transform = `translateZ(${z}px)`;
+      });
+    });
+  })();
+
+  // PARALLAX on [data-depth]
+  (function() {
+    const els = [...document.querySelectorAll('[data-depth]')];
+    const onScroll = () => {
+      const y = window.scrollY;
+      els.forEach(el => {
+        const d = parseFloat(el.getAttribute('data-depth'));
+        el.style.transform = `translateY(${y * -d}px)`;
+      });
+    };
+    window.addEventListener('scroll', onScroll, {passive: true});
+    onScroll();
+  })();
+
+  // THREE: background stars + central shape
+  (function() {
+    const canvas = document.getElementById('bg');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+
+    const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambient);
+    const key = new THREE.PointLight(0xffffff, 1.2);
+    key.position.set(3, 3, 4); scene.add(key);
+    const rim = new THREE.PointLight(0xffffff, 0.8);
+    rim.position.set(-4, 2, -3); scene.add(rim);
+
+    // Stars
+    const starGeo = new THREE.BufferGeometry();
+    const starCount = 1000;
+    const positions = new Float32Array(starCount * 3);
+    for (let i=0;i<starCount;i++) {
+      positions[i*3+0] = (Math.random()-0.5)*80;
+      positions[i*3+1] = (Math.random()-0.5)*80;
+      positions[i*3+2] = (Math.random()-0.5)*80;
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const starMat = new THREE.PointsMaterial({size: 0.06, color: 0xffffff});
+    const stars = new THREE.Points(starGeo, starMat);
+    scene.add(stars);
+
+    // Central shape
+    let mesh;
+    const material = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      metalness: 0.45,
+      roughness: 0.25,
+    });
+
+    function makeGeometry() {
+      const type = "torusKnot";
+      switch(type) {
+        case "torusKnot": return new THREE.TorusKnotGeometry(1, 0.35, 220, 32);
+        case "icosahedron": return new THREE.IcosahedronGeometry(1.2, 0);
+        case "box": return new THREE.BoxGeometry(1.6, 1.1, 1.1, 2,2,2);
+        case "sphere": return new THREE.SphereGeometry(1.25, 48, 32);
+        case "cone": return new THREE.ConeGeometry(1, 1.6, 32, 1);
+        case "dodecahedron": return new THREE.DodecahedronGeometry(1.2, 0);
+        default: return new THREE.TorusKnotGeometry(1, 0.35, 220, 32);
+      }
+    }
+
+    mesh = new THREE.Mesh(makeGeometry(), material);
+    scene.add(mesh);
+
+    camera.position.z = 6;
+
+    // Animate
+    function tick(t) {
+      const time = t * 0.001;
+      mesh.rotation.x = time * 0.45;
+      mesh.rotation.y = time * 0.25;
+      stars.rotation.y = time * 0.02;
+      renderer.render(scene, camera);
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    // Responsive
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Scroll camera subtle parallax
+    window.addEventListener('scroll', () => {
+      const t = window.scrollY / window.innerHeight;
+      camera.position.z = 6 + Math.sin(t*1.2)*0.6;
+      camera.position.x = Math.sin(t*0.7)*0.4;
+      camera.position.y = Math.cos(t*0.5)*0.3;
+    });
+  })();
+
+  // ECOMMERCE: very light cart (if present)
+  (function() {
+    const cartEl = document.getElementById('cart');
+    if (!cartEl) return;
+    const itemsEl = cartEl.querySelector('.cart-items');
+    const totalEl = document.getElementById('cart-total');
+    const closeBtn = cartEl.querySelector('.close-cart');
+    const checkoutBtn = cartEl.querySelector('.checkout');
+
+    const CART_KEY = 'nebula-academy:cart';
+    const load = () => JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+    const save = (d) => localStorage.setItem(CART_KEY, JSON.stringify(d));
+
+    function render() {
+      const cart = load();
+      itemsEl.innerHTML = '';
+      let total = 0;
+      cart.forEach((it, idx) => {
+        const row = document.createElement('div');
+        row.className = 'cart-item';
+        row.innerHTML = `
+          <div><strong>${it.title}</strong> <small>(${
+            it.sku
+          })</small></div>
+          <div class="qty">
+            <button class="btn minus" data-idx="${idx}">-</button>
+            <span>${it.qty}</span>
+            <button class="btn plus" data-idx="${idx}">+</button>
+            <span style="width:60px; display:inline-block; text-align:right">$${(it.price*it.qty).toFixed(2)}</span>
+          </div>`;
+        itemsEl.appendChild(row);
+        total += it.price * it.qty;
+      });
+      totalEl.textContent = total.toFixed(2);
+    }
+
+    function openCart() { cartEl.classList.add('open'); cartEl.setAttribute('aria-hidden', 'false'); }
+    function closeCart() { cartEl.classList.remove('open'); cartEl.setAttribute('aria-hidden', 'true'); }
+
+    document.body.addEventListener('click', (e) => {
+      const el = e.target;
+      if (el.matches('.add-to-cart')) {
+        const card = el.closest('.card');
+        const sku = card.getAttribute('data-sku');
+        const price = parseFloat(card.getAttribute('data-price'));
+        const title = card.getAttribute('data-title');
+        const cart = load();
+        const ex = cart.find(i => i.sku === sku);
+        if (ex) ex.qty += 1; else cart.push({sku, price, title, qty:1});
+        save(cart);
+        render();
+        openCart();
+      }
+      if (el.matches('.close-cart')) closeCart();
+      if (el.matches('.plus')) {
+        const idx = parseInt(el.getAttribute('data-idx'));
+        const cart = load(); cart[idx].qty += 1; save(cart); render();
+      }
+      if (el.matches('.minus')) {
+        const idx = parseInt(el.getAttribute('data-idx'));
+        const cart = load(); cart[idx].qty = Math.max(0, cart[idx].qty-1);
+        const pruned = load().filter(it => it.qty>0);
+        save(pruned); render();
+      }
+      if (el.closest('a[href="#cart"]')) { e.preventDefault(); openCart(); }
+    });
+
+    checkoutBtn.addEventListener('click', () => {
+      alert('Demo checkout — connect this button to your payment flow (Shopify storefront, Stripe, etc.)');
+    });
+
+    render();
+  })();
+
+  // AUDIO VISUALIZER (if present)
+  (function() {
+    const audio = document.getElementById('audio');
+    const canvas = document.getElementById('viz');
+    if (!audio || !canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const src = ac.createMediaElementSource(audio);
+    const analyser = ac.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+    analyser.connect(ac.destination);
+
+    function draw() {
+      requestAnimationFrame(draw);
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+      analyser.getByteFrequencyData(dataArray);
+
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      const barWidth = (canvas.width / bufferLength);
+      for (let i=0; i<bufferLength; i++) {
+        const v = dataArray[i]/255;
+        const h = v * canvas.height;
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.25 + v*0.75) + ')';
+        ctx.fillRect(i*barWidth, canvas.height - h, barWidth-1, h);
+      }
+    }
+    audio.addEventListener('play', () => { ac.resume(); draw(); }, {once:true});
+  })();
+
+  // Year
+  document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
